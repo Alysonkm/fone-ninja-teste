@@ -1,0 +1,60 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: fone_ninja_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: fone_ninja
+      MYSQL_USER: fone_ninja
+      MYSQL_PASSWORD: fone_ninja
+      MYSQL_ROOT_PASSWORD: fone_ninja_root
+    ports:
+      - "3306:3306"
+    volumes:
+      - fone_ninja_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ufone_ninja", "-pfone_ninja"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: fone_ninja_backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_NAME: fone_ninja
+      APP_ENV: local
+      APP_KEY: base64:qPWX6m53EUCwi2s9Jz6C+c9ket5OSBaNN5Aq3FEltK0=
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: fone_ninja
+      DB_USERNAME: fone_ninja
+      DB_PASSWORD: fone_ninja
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000/api
+    container_name: fone_ninja_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  fone_ninja_mysql:
